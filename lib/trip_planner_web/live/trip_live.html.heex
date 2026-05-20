@@ -72,7 +72,7 @@
     <% end %>
 
     <%= if @loading do %>
-      <TripPlannerWeb.TripComponents.loading_indicator tick={@tick} />
+      <TripPlannerWeb.TripComponents.loading_indicator destinations_count={length(@destinations)} />
     <% end %>
 
     <%= if @destinations != [] do %>
