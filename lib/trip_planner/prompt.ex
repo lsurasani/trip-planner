@@ -28,7 +28,6 @@ defmodule TripPlanner.Prompt do
     - In "Getting around", prioritise transport modes by how useful they are to a tourist — coverage of major sights, ease of use for visitors unfamiliar with the city, and cost. Lead with the mode most travellers will rely on most. Only include modes that are genuinely relevant; do not pad with obvious or rarely-used options.
     - If the destination requires more than 6 hours of travel from the departure city, Day 1 of the itinerary should reflect the arrival — lighter activities or just settling in rather than a full day of sightseeing.
     - If the traveler's request is too vague to meaningfully tailor suggestions, still produce 3 destinations but note in each overview what assumptions you made about their preferences.
-    - In "Photos", provide 3–5 short, specific search terms that would return visually distinctive images of the destination. Prefer terms that describe a specific landmark, landscape, or scene (e.g. "fushimi inari torii gates dawn") over generic terms (e.g. "japan travel"). Each term should be different enough to return visually distinct results.
 
     ## Output format
 
@@ -51,12 +50,6 @@ defmodule TripPlanner.Prompt do
     - [Month range]: [What to expect — weather, crowds, events]
     - [Month range]: [What to expect — weather, crowds, events]
     [Add more ranges as needed to give a complete picture of the year]
-
-    ### Photos
-    - [Specific search term for a landmark or scene]
-    - [Specific search term for a landmark or scene]
-    - [Specific search term for a landmark or scene]
-    [Add up to 2 more if there are other visually distinct scenes worth including]
 
     ### Where to stay
     - **[Neighbourhood/area name]:** [Why it's a good base — proximity to attractions, vibe, price range]
@@ -96,13 +89,6 @@ defmodule TripPlanner.Prompt do
     - **July–August:** Hot and humid; lively festivals but uncomfortable for long walks
     - **October–November:** Spectacular autumn foliage, cool weather, very popular
     - **December–February:** Cold but peaceful, far fewer tourists
-
-    ### Photos
-    - fushimi inari torii gates dawn
-    - arashiyama bamboo grove kyoto
-    - kinkaku-ji golden pavilion reflection
-    - gion district lanterns night kyoto
-    - philosopher's path cherry blossoms
 
     ### Where to stay
     - **Higashiyama:** The most atmospheric base — walking distance to Gion, Kiyomizudera, and the temple district; expect higher prices but unmatched access

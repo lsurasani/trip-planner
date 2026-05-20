@@ -73,8 +73,6 @@ defmodule TripPlannerWeb.TripComponents do
         </p>
       </div>
 
-      <.photo_carousel :if={@destination.photo_terms != []} terms={@destination.photo_terms} />
-
       <div class="divide-y divide-base-200">
         <%= for {name, content} <- @destination.sections do %>
           <%= if String.contains?(name, "Itinerary") do %>
@@ -112,15 +110,9 @@ defmodule TripPlannerWeb.TripComponents do
       |> Enum.filter(&String.starts_with?(&1, "###"))
       |> Enum.map(&parse_section/1)
 
-    {photo_sections, sections} = Enum.split_with(all_sections, fn {name, _} ->
-      String.downcase(name) == "photos"
-    end)
+    sections = Enum.reject(all_sections, fn {name, _} -> String.downcase(name) == "photos" end)
 
-    photo_terms =
-      photo_sections
-      |> Enum.flat_map(fn {_, content} -> parse_bullets(content) end)
-
-    %{number: number, name: name, overview: overview, sections: sections, photo_terms: photo_terms}
+    %{number: number, name: name, overview: overview, sections: sections}
   end
 
   defp parse_section(text) do
@@ -128,30 +120,6 @@ defmodule TripPlannerWeb.TripComponents do
     name = header |> String.replace(~r/^###\s*/, "") |> String.trim()
     content = rest |> List.first("") |> String.trim()
     {name, content}
-  end
-
-  attr :terms, :list, required: true
-
-  defp photo_carousel(assigns) do
-    ~H"""
-    <div class="carousel w-full h-52">
-      <%= for {term, i} <- Enum.with_index(@terms) do %>
-        <div id={"slide-#{i}"} class="carousel-item w-full">
-          <img
-            src={"https://source.unsplash.com/featured/800x400/?#{URI.encode(term)}"}
-            class="w-full object-cover"
-            alt={term}
-          />
-        </div>
-      <% end %>
-    </div>
-    <div class="flex justify-center gap-2 py-2 bg-base-100">
-      <%= for {_term, i} <- Enum.with_index(@terms) do %>
-        <a href={"#slide-#{i}"} class="w-2 h-2 rounded-full bg-base-300 hover:bg-primary transition-colors">
-        </a>
-      <% end %>
-    </div>
-    """
   end
 
   attr :name, :string, required: true
