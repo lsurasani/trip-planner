@@ -105,10 +105,12 @@ defmodule TripPlannerWeb.TripComponents do
       |> Enum.find("", &(not String.starts_with?(&1, "###")))
       |> String.trim()
 
-    sections =
+    all_sections =
       parts
       |> Enum.filter(&String.starts_with?(&1, "###"))
       |> Enum.map(&parse_section/1)
+
+    sections = Enum.reject(all_sections, fn {name, _} -> String.downcase(name) == "photos" end)
 
     %{number: number, name: name, overview: overview, sections: sections}
   end
@@ -127,12 +129,16 @@ defmodule TripPlannerWeb.TripComponents do
     name_lower = String.downcase(assigns.name)
     love? = String.contains?(name_lower, "love") or String.starts_with?(name_lower, "why")
     best_times? = String.contains?(name_lower, "best time") or String.contains?(name_lower, "when to visit")
+    stay? = String.contains?(name_lower, "where to stay") or String.contains?(name_lower, "stay")
+    transport? = String.contains?(name_lower, "getting around") or String.contains?(name_lower, "transport")
     bullets = parse_bullets(assigns.content)
 
     assigns =
       assigns
       |> assign(:love?, love?)
       |> assign(:best_times?, best_times?)
+      |> assign(:stay?, stay?)
+      |> assign(:transport?, transport?)
       |> assign(:bullets, bullets)
 
     ~H"""
@@ -142,12 +148,16 @@ defmodule TripPlannerWeb.TripComponents do
         cond do
           @love? -> "text-success"
           @best_times? -> "text-info"
+          @stay? -> "text-accent"
+          @transport? -> "text-secondary"
           true -> "text-warning"
         end
       ]}>
         <span>{cond do
           @love? -> "✦"
           @best_times? -> "◷"
+          @stay? -> "◉"
+          @transport? -> "⟳"
           true -> "◈"
         end}</span>
         {@name}
@@ -159,12 +169,16 @@ defmodule TripPlannerWeb.TripComponents do
             cond do
               @love? -> "text-success"
               @best_times? -> "text-info"
+              @stay? -> "text-accent"
+              @transport? -> "text-secondary"
               true -> "text-warning"
             end
           ]}>
             {cond do
               @love? -> "✓"
               @best_times? -> "◈"
+              @stay? -> "◉"
+              @transport? -> "⟳"
               true -> "△"
             end}
           </span>
