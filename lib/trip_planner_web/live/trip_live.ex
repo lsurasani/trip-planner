@@ -8,6 +8,7 @@ defmodule TripPlannerWeb.TripLive do
        loading: false,
        tick: 0,
        destinations: [],
+       current_index: 0,
        error: nil
      )}
   end
@@ -35,9 +36,19 @@ defmodule TripPlannerWeb.TripLive do
        loading: false,
        tick: 0,
        destinations: [],
+       current_index: 0,
        error: nil,
        form: to_form(%{"location" => "", "days" => "7", "description" => ""})
      )}
+  end
+
+  def handle_event("prev_destination", _params, socket) do
+    {:noreply, assign(socket, current_index: max(0, socket.assigns.current_index - 1))}
+  end
+
+  def handle_event("next_destination", _params, socket) do
+    max_index = max(0, length(socket.assigns.destinations) - 1)
+    {:noreply, assign(socket, current_index: min(max_index, socket.assigns.current_index + 1))}
   end
 
   def handle_info(:tick, socket) do
