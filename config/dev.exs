@@ -48,10 +48,10 @@ config :trip_planner, TripPlannerWeb.Endpoint,
     web_console_logger: true,
     patterns: [
       # Static assets, except user uploads
-      ~r"priv/static/(?!uploads/).*\.(js|css|png|jpeg|jpg|gif|svg)$",
+      ~r"^priv/static/(?!uploads/).*\.(js|css|png|jpeg|jpg|gif|svg)$",
       # Router, Controllers, LiveViews and LiveComponents
-      ~r"lib/trip_planner_web/router\.ex$",
-      ~r"lib/trip_planner_web/(controllers|live|components)/.*\.(ex|heex)$"
+      ~r"^lib/trip_planner_web/router\.ex$",
+      ~r"^lib/trip_planner_web/(controllers|live|components)/.*\.(ex|heex)$"
     ]
   ]
 
