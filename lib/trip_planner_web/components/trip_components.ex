@@ -60,25 +60,25 @@ defmodule TripPlannerWeb.TripComponents do
 
     ~H"""
     <div class="card bg-base-100 shadow-xl overflow-hidden">
-      <div class="px-6 py-5 bg-primary/10 border-b border-base-200">
-        <div class="flex items-center gap-3 mb-1">
-          <span class="badge badge-primary font-mono font-bold text-sm">{@destination.number}</span>
-          <h2 class="font-bold text-base-content text-lg leading-snug">{@destination.name}</h2>
-        </div>
+      <div class="px-8 py-8 bg-primary/10 border-b border-base-200">
+        <p class="text-xs font-mono font-bold text-primary/70 uppercase tracking-widest mb-2">
+          Destination {@destination.number}
+        </p>
+        <h2 class="font-bold text-base-content text-3xl leading-tight mb-3">{@destination.name}</h2>
         <p
           :if={@destination.overview != ""}
-          class="text-sm text-base-content/60 italic mt-2 leading-relaxed"
+          class="text-base text-base-content/60 italic leading-relaxed"
         >
           {@destination.overview}
         </p>
       </div>
 
       <div class="divide-y divide-base-200">
-        <%= for {name, content} <- @destination.sections do %>
+        <%= for {{name, content}, idx} <- Enum.with_index(@destination.sections) do %>
           <%= if String.contains?(name, "Itinerary") do %>
-            <.itinerary_section name={name} content={content} />
+            <.itinerary_section name={name} content={content} odd={rem(idx, 2) == 1} />
           <% else %>
-            <.bullet_section name={name} content={content} />
+            <.bullet_section name={name} content={content} odd={rem(idx, 2) == 1} />
           <% end %>
         <% end %>
       </div>
@@ -124,6 +124,7 @@ defmodule TripPlannerWeb.TripComponents do
 
   attr :name, :string, required: true
   attr :content, :string, required: true
+  attr :odd, :boolean, default: false
 
   defp bullet_section(assigns) do
     name_lower = String.downcase(assigns.name)
@@ -133,64 +134,68 @@ defmodule TripPlannerWeb.TripComponents do
     transport? = String.contains?(name_lower, "getting around") or String.contains?(name_lower, "transport")
     bullets = parse_bullets(assigns.content)
 
+    color =
+      cond do
+        love? -> "text-success"
+        best_times? -> "text-info"
+        stay? -> "text-accent"
+        transport? -> "text-secondary"
+        true -> "text-warning"
+      end
+
+    dot_color =
+      cond do
+        love? -> "bg-success"
+        best_times? -> "bg-info"
+        stay? -> "bg-accent"
+        transport? -> "bg-secondary"
+        true -> "bg-warning"
+      end
+
+    icon =
+      cond do
+        love? -> "✦"
+        best_times? -> "◷"
+        stay? -> "◉"
+        transport? -> "⟳"
+        true -> "◈"
+      end
+
     assigns =
       assigns
-      |> assign(:love?, love?)
-      |> assign(:best_times?, best_times?)
-      |> assign(:stay?, stay?)
-      |> assign(:transport?, transport?)
       |> assign(:bullets, bullets)
+      |> assign(:color, color)
+      |> assign(:dot_color, dot_color)
+      |> assign(:icon, icon)
 
     ~H"""
-    <div class="px-5 py-4">
-      <h3 class={[
-        "text-xs font-bold uppercase tracking-widest mb-3 flex items-center gap-1.5",
-        cond do
-          @love? -> "text-success"
-          @best_times? -> "text-info"
-          @stay? -> "text-accent"
-          @transport? -> "text-secondary"
-          true -> "text-warning"
-        end
+    <details class="group">
+      <summary class={[
+        "flex items-center gap-2 px-6 py-4 cursor-pointer list-none select-none hover:bg-base-200/50 transition-colors",
+        if(@odd, do: "bg-base-200/20", else: "")
       ]}>
-        <span>{cond do
-          @love? -> "✦"
-          @best_times? -> "◷"
-          @stay? -> "◉"
-          @transport? -> "⟳"
-          true -> "◈"
-        end}</span>
-        {@name}
-      </h3>
-      <ul class="space-y-2">
-        <li :for={item <- @bullets} class="flex gap-2 text-sm text-base-content/80">
-          <span class={[
-            "flex-none mt-0.5",
-            cond do
-              @love? -> "text-success"
-              @best_times? -> "text-info"
-              @stay? -> "text-accent"
-              @transport? -> "text-secondary"
-              true -> "text-warning"
-            end
-          ]}>
-            {cond do
-              @love? -> "✓"
-              @best_times? -> "◈"
-              @stay? -> "◉"
-              @transport? -> "⟳"
-              true -> "△"
-            end}
-          </span>
-          <span>{render_inline(item)}</span>
-        </li>
-      </ul>
-    </div>
+        <span class={["text-sm", @color]}>{@icon}</span>
+        <span class={["text-xs font-bold uppercase tracking-widest", @color]}>{@name}</span>
+        <span class="ml-auto text-base-content/30 text-xs transition-transform group-open:rotate-180">▼</span>
+      </summary>
+      <div class={[
+        "px-6 pb-5 pt-3",
+        if(@odd, do: "bg-base-200/20", else: "")
+      ]}>
+        <ul class="space-y-3">
+          <li :for={item <- @bullets} class="flex gap-3 text-sm leading-relaxed text-base-content/80">
+            <span class={["flex-none mt-2 w-1.5 h-1.5 rounded-full", @dot_color]}></span>
+            <span>{render_inline(item)}</span>
+          </li>
+        </ul>
+      </div>
+    </details>
     """
   end
 
   attr :name, :string, required: true
   attr :content, :string, required: true
+  attr :odd, :boolean, default: false
 
   defp itinerary_section(assigns) do
     days = parse_days(assigns.content)
@@ -198,22 +203,26 @@ defmodule TripPlannerWeb.TripComponents do
 
     ~H"""
     <details class="group">
-      <summary class="flex items-center gap-2 px-5 py-3.5 cursor-pointer list-none select-none hover:bg-base-200/60 transition-colors">
-        <span class="text-info text-xs">◎</span>
-        <span class="text-xs font-bold uppercase tracking-widest text-base-content/70">{@name}</span>
-        <span class="ml-auto text-base-content/30 text-xs transition-transform group-open:rotate-180">
-          ▼
-        </span>
+      <summary class={[
+        "flex items-center gap-2 px-6 py-4 cursor-pointer list-none select-none hover:bg-base-200/50 transition-colors",
+        if(@odd, do: "bg-base-200/20", else: "")
+      ]}>
+        <span class="text-info text-sm">◎</span>
+        <span class="text-xs font-bold uppercase tracking-widest text-info">{@name}</span>
+        <span class="ml-auto text-base-content/30 text-xs transition-transform group-open:rotate-180">▼</span>
       </summary>
-      <div class="px-5 pb-5">
-        <ol class="space-y-3">
-          <li :for={{day_num, activity} <- @days} class="flex gap-3 text-sm">
+      <div class={[
+        "px-6 pb-5 pt-3",
+        if(@odd, do: "bg-base-200/20", else: "")
+      ]}>
+        <ol class="space-y-4">
+          <li :for={{day_num, activity} <- @days} class="flex gap-3 text-sm leading-relaxed">
             <div class="flex-none pt-0.5">
               <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-bold">
                 {day_num}
               </span>
             </div>
-            <p class="text-base-content/80 leading-snug">{activity}</p>
+            <p class="text-base-content/80">{activity}</p>
           </li>
         </ol>
       </div>
