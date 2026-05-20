@@ -52,6 +52,8 @@ defmodule TripPlannerWeb.TripComponents do
         </p>
       </div>
 
+      <.photo_carousel :if={@destination.photo_terms != []} terms={@destination.photo_terms} />
+
       <div class="divide-y divide-base-200">
         <%= for {name, content} <- @destination.sections do %>
           <%= if String.contains?(name, "Itinerary") do %>
@@ -84,12 +86,20 @@ defmodule TripPlannerWeb.TripComponents do
       |> Enum.find("", &(not String.starts_with?(&1, "###")))
       |> String.trim()
 
-    sections =
+    all_sections =
       parts
       |> Enum.filter(&String.starts_with?(&1, "###"))
       |> Enum.map(&parse_section/1)
 
-    %{number: number, name: name, overview: overview, sections: sections}
+    {photo_sections, sections} = Enum.split_with(all_sections, fn {name, _} ->
+      String.downcase(name) == "photos"
+    end)
+
+    photo_terms =
+      photo_sections
+      |> Enum.flat_map(fn {_, content} -> parse_bullets(content) end)
+
+    %{number: number, name: name, overview: overview, sections: sections, photo_terms: photo_terms}
   end
 
   defp parse_section(text) do
@@ -99,6 +109,30 @@ defmodule TripPlannerWeb.TripComponents do
     {name, content}
   end
 
+  attr :terms, :list, required: true
+
+  defp photo_carousel(assigns) do
+    ~H"""
+    <div class="carousel w-full h-52">
+      <%= for {term, i} <- Enum.with_index(@terms) do %>
+        <div id={"slide-#{i}"} class="carousel-item w-full">
+          <img
+            src={"https://source.unsplash.com/featured/800x400/?#{URI.encode(term)}"}
+            class="w-full object-cover"
+            alt={term}
+          />
+        </div>
+      <% end %>
+    </div>
+    <div class="flex justify-center gap-2 py-2 bg-base-100">
+      <%= for {_term, i} <- Enum.with_index(@terms) do %>
+        <a href={"#slide-#{i}"} class="w-2 h-2 rounded-full bg-base-300 hover:bg-primary transition-colors">
+        </a>
+      <% end %>
+    </div>
+    """
+  end
+
   attr :name, :string, required: true
   attr :content, :string, required: true
 
@@ -106,12 +140,16 @@ defmodule TripPlannerWeb.TripComponents do
     name_lower = String.downcase(assigns.name)
     love? = String.contains?(name_lower, "love") or String.starts_with?(name_lower, "why")
     best_times? = String.contains?(name_lower, "best time") or String.contains?(name_lower, "when to visit")
+    stay? = String.contains?(name_lower, "where to stay") or String.contains?(name_lower, "stay")
+    transport? = String.contains?(name_lower, "getting around") or String.contains?(name_lower, "transport")
     bullets = parse_bullets(assigns.content)
 
     assigns =
       assigns
       |> assign(:love?, love?)
       |> assign(:best_times?, best_times?)
+      |> assign(:stay?, stay?)
+      |> assign(:transport?, transport?)
       |> assign(:bullets, bullets)
 
     ~H"""
@@ -121,12 +159,16 @@ defmodule TripPlannerWeb.TripComponents do
         cond do
           @love? -> "text-success"
           @best_times? -> "text-info"
+          @stay? -> "text-accent"
+          @transport? -> "text-secondary"
           true -> "text-warning"
         end
       ]}>
         <span>{cond do
           @love? -> "✦"
           @best_times? -> "◷"
+          @stay? -> "◉"
+          @transport? -> "⟳"
           true -> "◈"
         end}</span>
         {@name}
@@ -138,12 +180,16 @@ defmodule TripPlannerWeb.TripComponents do
             cond do
               @love? -> "text-success"
               @best_times? -> "text-info"
+              @stay? -> "text-accent"
+              @transport? -> "text-secondary"
               true -> "text-warning"
             end
           ]}>
             {cond do
               @love? -> "✓"
               @best_times? -> "◈"
+              @stay? -> "◉"
+              @transport? -> "⟳"
               true -> "△"
             end}
           </span>
