@@ -1,6 +1,8 @@
 defmodule TripPlanner.Anthropic do
   require Logger
 
+  @callback request(String.t(), pid()) :: :ok
+
   @api_url "https://api.anthropic.com/v1/messages"
   @model "claude-sonnet-4-6"
 
@@ -14,9 +16,6 @@ defmodule TripPlanner.Anthropic do
       thinking: %{type: "enabled", budget_tokens: 10_000},
       messages: [%{role: "user", content: prompt}]
     }
-
-    Process.put(:text_acc, "")
-    Process.put(:sent_count, 0)
 
     case Req.post(@api_url,
            headers: [
@@ -49,18 +48,9 @@ defmodule TripPlanner.Anthropic do
 
       {:ok,
        %{"type" => "content_block_delta", "delta" => %{"type" => "text_delta", "text" => chunk}}} ->
-        new_text = Process.get(:text_acc, "") <> chunk
-        Process.put(:text_acc, new_text)
-        flush_complete_destinations(new_text, pid)
+        send(pid, {:claude_chunk, chunk})
 
       {:ok, %{"type" => "message_stop"}} ->
-        text = Process.get(:text_acc, "")
-        sent = Process.get(:sent_count, 0)
-
-        destination_blocks(text)
-        |> Enum.drop(sent)
-        |> Enum.each(&send(pid, {:claude_destination, &1}))
-
         send(pid, :claude_done)
 
       _ ->
@@ -69,26 +59,4 @@ defmodule TripPlanner.Anthropic do
   end
 
   defp handle_sse_line(_line, _pid), do: :ok
-
-  defp flush_complete_destinations(text, pid) do
-    sent = Process.get(:sent_count, 0)
-    blocks = destination_blocks(text)
-    complete_count = max(0, length(blocks) - 1)
-
-    if complete_count > sent do
-      blocks
-      |> Enum.take(complete_count)
-      |> Enum.drop(sent)
-      |> Enum.each(&send(pid, {:claude_destination, &1}))
-
-      Process.put(:sent_count, complete_count)
-    end
-  end
-
-  defp destination_blocks(text) do
-    ~r/(?=## Destination)/
-    |> Regex.split(text)
-    |> Enum.filter(&String.contains?(&1, "## Destination"))
-    |> Enum.map(&String.trim/1)
-  end
 end

@@ -1,8 +1,11 @@
 defmodule TripPlanner.Prompt do
-  def plan(%TripPlanner.Trip{} = trip, pid) do
+  def plan(%TripPlanner.Trip{} = trip, lv_pid) do
+    parser_pid = TripPlanner.ResponseParser.start(lv_pid)
+    anthropic = Application.get_env(:trip_planner, :anthropic, TripPlanner.Anthropic)
+
     trip
     |> build()
-    |> TripPlanner.Anthropic.request(pid)
+    |> anthropic.request(parser_pid)
   end
 
   defp build(%TripPlanner.Trip{location: location, days: days, description: description}) do
