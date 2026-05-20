@@ -1,12 +1,36 @@
 defmodule TripPlanner.Anthropic do
   require Logger
 
-  @callback request(String.t(), pid()) :: :ok
+  @callback request(String.t(), String.t(), pid()) :: :ok
+  @callback request_sync(String.t(), String.t()) :: {:ok, String.t()} | {:error, term()}
 
   @api_url "https://api.anthropic.com/v1/messages"
   @model "claude-sonnet-4-6"
 
-  def request(prompt, pid) do
+  def request_sync(system, prompt) do
+    api_key = Application.get_env(:trip_planner, :anthropic_api_key)
+
+    body = %{
+      model: @model,
+      max_tokens: 200,
+      system: system,
+      messages: [%{role: "user", content: prompt}]
+    }
+
+    case Req.post(@api_url,
+           headers: [
+             {"x-api-key", api_key},
+             {"anthropic-version", "2023-06-01"}
+           ],
+           json: body,
+           receive_timeout: 30_000
+         ) do
+      {:ok, %{body: %{"content" => [%{"text" => text} | _]}}} -> {:ok, text}
+      {:error, reason} -> {:error, inspect(reason)}
+    end
+  end
+
+  def request(system, prompt, pid) do
     api_key = Application.get_env(:trip_planner, :anthropic_api_key)
 
     body = %{
@@ -14,6 +38,7 @@ defmodule TripPlanner.Anthropic do
       max_tokens: 16_000,
       stream: true,
       thinking: %{type: "enabled", budget_tokens: 10_000},
+      system: system,
       messages: [%{role: "user", content: prompt}]
     }
 

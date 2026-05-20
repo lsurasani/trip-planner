@@ -38,3 +38,6 @@ npm-debug.log
 # Secret config — contains API keys
 /config/dev.secret.exs
 
+# Claude Code worktrees (local only)
+.claude/worktrees/
+

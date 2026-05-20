@@ -6,6 +6,14 @@ defmodule TripPlannerWeb.TripLiveTest do
   setup :set_mox_global
   setup :verify_on_exit!
 
+  defp stub_anthropic do
+    stub(TripPlanner.AnthropicMock, :request_sync, fn _system, _prompt ->
+      {:ok, ~s({"valid": true})}
+    end)
+
+    stub(TripPlanner.AnthropicMock, :request, fn _system, _prompt, _pid -> :ok end)
+  end
+
   defp submit_valid_form(view) do
     view
     |> form("form", %{location: "NYC", days: "5", description: "beach and relaxation"})
@@ -46,7 +54,7 @@ defmodule TripPlannerWeb.TripLiveTest do
 
   describe "trip planning" do
     test "shows loading indicator after valid submission", %{conn: conn} do
-      stub(TripPlanner.AnthropicMock, :request, fn _prompt, _pid -> :ok end)
+      stub_anthropic()
 
       {:ok, view, _html} = live(conn, "/")
       submit_valid_form(view)
@@ -57,7 +65,7 @@ defmodule TripPlannerWeb.TripLiveTest do
     end
 
     test "renders destination cards as they arrive", %{conn: conn} do
-      stub(TripPlanner.AnthropicMock, :request, fn _prompt, _pid -> :ok end)
+      stub_anthropic()
 
       {:ok, view, _html} = live(conn, "/")
       submit_valid_form(view)
@@ -68,7 +76,7 @@ defmodule TripPlannerWeb.TripLiveTest do
     end
 
     test "clears loading indicator when done", %{conn: conn} do
-      stub(TripPlanner.AnthropicMock, :request, fn _prompt, _pid -> :ok end)
+      stub_anthropic()
 
       {:ok, view, _html} = live(conn, "/")
       submit_valid_form(view)
@@ -83,7 +91,7 @@ defmodule TripPlannerWeb.TripLiveTest do
     end
 
     test "shows error and stops loading on claude_error", %{conn: conn} do
-      stub(TripPlanner.AnthropicMock, :request, fn _prompt, _pid -> :ok end)
+      stub_anthropic()
 
       {:ok, view, _html} = live(conn, "/")
       submit_valid_form(view)
@@ -98,7 +106,7 @@ defmodule TripPlannerWeb.TripLiveTest do
 
   describe "reset" do
     test "returns to the form after viewing destinations", %{conn: conn} do
-      stub(TripPlanner.AnthropicMock, :request, fn _prompt, _pid -> :ok end)
+      stub_anthropic()
 
       {:ok, view, _html} = live(conn, "/")
       submit_valid_form(view)
