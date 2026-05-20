@@ -58,8 +58,4 @@ defmodule TripPlannerWeb.TripLive do
     {:noreply, assign(socket, loading: false, error: "Something went wrong: #{reason}")}
   end
 
-  def markdown_to_html(text) do
-    {_, html, _} = Earmark.as_html(text, escape: false)
-    html
-  end
 end

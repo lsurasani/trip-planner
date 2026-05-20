@@ -23,6 +23,152 @@ defmodule TripPlannerWeb.TripComponents do
     """
   end
 
+  attr :text, :string, required: true
+
+  def destination_card(assigns) do
+    destination = parse_destination(assigns.text)
+    assigns = assign(assigns, :destination, destination)
+
+    ~H"""
+    <div class="card bg-base-100 shadow-xl overflow-hidden">
+      <div class="px-6 py-5 bg-primary/10 border-b border-base-200">
+        <div class="flex items-center gap-3 mb-1">
+          <span class="badge badge-primary font-mono font-bold text-sm">{@destination.number}</span>
+          <h2 class="font-bold text-base-content text-lg leading-snug">{@destination.name}</h2>
+        </div>
+        <p
+          :if={@destination.overview != ""}
+          class="text-sm text-base-content/60 italic mt-2 leading-relaxed"
+        >
+          {@destination.overview}
+        </p>
+      </div>
+
+      <div class="divide-y divide-base-200">
+        <%= for {name, content} <- @destination.sections do %>
+          <%= if String.contains?(name, "Itinerary") do %>
+            <.itinerary_section name={name} content={content} />
+          <% else %>
+            <.bullet_section name={name} content={content} />
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
+  defp parse_destination(text) do
+    {number, name} =
+      case Regex.run(~r/## Destination (\d+): (.+)/, text) do
+        [_, n, name] -> {n, String.trim(name)}
+        _ -> {"1", text}
+      end
+
+    body =
+      text
+      |> String.replace(~r/## Destination \d+:[^\n]+\n?/, "")
+      |> String.trim()
+
+    parts = Regex.split(~r/(?=### )/, body)
+
+    overview =
+      parts
+      |> Enum.find("", &(not String.starts_with?(&1, "###")))
+      |> String.trim()
+
+    sections =
+      parts
+      |> Enum.filter(&String.starts_with?(&1, "###"))
+      |> Enum.map(&parse_section/1)
+
+    %{number: number, name: name, overview: overview, sections: sections}
+  end
+
+  defp parse_section(text) do
+    [header | rest] = String.split(text, "\n", parts: 2)
+    name = header |> String.replace(~r/^###\s*/, "") |> String.trim()
+    content = rest |> List.first("") |> String.trim()
+    {name, content}
+  end
+
+  attr :name, :string, required: true
+  attr :content, :string, required: true
+
+  defp bullet_section(assigns) do
+    love? = String.contains?(assigns.name, "love") or String.starts_with?(assigns.name, "Why")
+    bullets = parse_bullets(assigns.content)
+
+    assigns =
+      assigns
+      |> assign(:love?, love?)
+      |> assign(:bullets, bullets)
+
+    ~H"""
+    <div class="px-5 py-4">
+      <h3 class={[
+        "text-xs font-bold uppercase tracking-widest mb-3 flex items-center gap-1.5",
+        if(@love?, do: "text-success", else: "text-warning")
+      ]}>
+        <span>{if @love?, do: "✦", else: "◈"}</span>
+        {@name}
+      </h3>
+      <ul class="space-y-2">
+        <li :for={item <- @bullets} class="flex gap-2 text-sm text-base-content/80">
+          <span class={["flex-none mt-0.5", if(@love?, do: "text-success", else: "text-warning")]}>
+            {if @love?, do: "✓", else: "△"}
+          </span>
+          <span>{item}</span>
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  attr :name, :string, required: true
+  attr :content, :string, required: true
+
+  defp itinerary_section(assigns) do
+    days = parse_days(assigns.content)
+    assigns = assign(assigns, :days, days)
+
+    ~H"""
+    <details class="group">
+      <summary class="flex items-center gap-2 px-5 py-3.5 cursor-pointer list-none select-none hover:bg-base-200/60 transition-colors">
+        <span class="text-info text-xs">◎</span>
+        <span class="text-xs font-bold uppercase tracking-widest text-base-content/70">{@name}</span>
+        <span class="ml-auto text-base-content/30 text-xs transition-transform group-open:rotate-180">
+          ▼
+        </span>
+      </summary>
+      <div class="px-5 pb-5">
+        <ol class="space-y-3">
+          <li :for={{day_num, activity} <- @days} class="flex gap-3 text-sm">
+            <div class="flex-none pt-0.5">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-bold">
+                {day_num}
+              </span>
+            </div>
+            <p class="text-base-content/80 leading-snug">{activity}</p>
+          </li>
+        </ol>
+      </div>
+    </details>
+    """
+  end
+
+  defp parse_bullets(content) do
+    content
+    |> String.split("\n")
+    |> Enum.filter(&String.starts_with?(&1, "- "))
+    |> Enum.map(&String.replace_prefix(&1, "- ", ""))
+    |> Enum.reject(&(String.trim(&1) == ""))
+  end
+
+  defp parse_days(content) do
+    Regex.scan(~r/\*\*Day (\d+):\*\*\s*(.+)/, content)
+    |> Enum.map(fn [_, day, activity] -> {day, String.trim(activity)} end)
+  end
+
   defp status_message(tick) do
     Enum.at(@status_messages, min(div(tick, 8), length(@status_messages) - 1))
   end

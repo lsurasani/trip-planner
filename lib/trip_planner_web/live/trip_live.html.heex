@@ -80,13 +80,9 @@
         <button phx-click="reset" class="btn btn-ghost btn-sm">← Start over</button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
         <%= for destination <- @destinations do %>
-          <div class="card bg-base-100 shadow-xl">
-            <div class="card-body prose prose-sm max-w-none">
-              {raw(markdown_to_html(destination))}
-            </div>
-          </div>
+          <TripPlannerWeb.TripComponents.destination_card text={destination} />
         <% end %>
       </div>
 
