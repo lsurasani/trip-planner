@@ -23,6 +23,14 @@ defmodule TripPlannerWeb.TripComponents do
     """
   end
 
+  defp status_message(tick) do
+    Enum.at(@status_messages, min(div(tick, 8), length(@status_messages) - 1))
+  end
+
+  defp progress(tick) do
+    min(90, tick * 2)
+  end
+
   attr :text, :string, required: true
 
   def destination_card(assigns) do
@@ -95,29 +103,51 @@ defmodule TripPlannerWeb.TripComponents do
   attr :content, :string, required: true
 
   defp bullet_section(assigns) do
-    love? = String.contains?(assigns.name, "love") or String.starts_with?(assigns.name, "Why")
+    name_lower = String.downcase(assigns.name)
+    love? = String.contains?(name_lower, "love") or String.starts_with?(name_lower, "why")
+    best_times? = String.contains?(name_lower, "best time") or String.contains?(name_lower, "when to visit")
     bullets = parse_bullets(assigns.content)
 
     assigns =
       assigns
       |> assign(:love?, love?)
+      |> assign(:best_times?, best_times?)
       |> assign(:bullets, bullets)
 
     ~H"""
     <div class="px-5 py-4">
       <h3 class={[
         "text-xs font-bold uppercase tracking-widest mb-3 flex items-center gap-1.5",
-        if(@love?, do: "text-success", else: "text-warning")
+        cond do
+          @love? -> "text-success"
+          @best_times? -> "text-info"
+          true -> "text-warning"
+        end
       ]}>
-        <span>{if @love?, do: "✦", else: "◈"}</span>
+        <span>{cond do
+          @love? -> "✦"
+          @best_times? -> "◷"
+          true -> "◈"
+        end}</span>
         {@name}
       </h3>
       <ul class="space-y-2">
         <li :for={item <- @bullets} class="flex gap-2 text-sm text-base-content/80">
-          <span class={["flex-none mt-0.5", if(@love?, do: "text-success", else: "text-warning")]}>
-            {if @love?, do: "✓", else: "△"}
+          <span class={[
+            "flex-none mt-0.5",
+            cond do
+              @love? -> "text-success"
+              @best_times? -> "text-info"
+              true -> "text-warning"
+            end
+          ]}>
+            {cond do
+              @love? -> "✓"
+              @best_times? -> "◈"
+              true -> "△"
+            end}
           </span>
-          <span>{item}</span>
+          <span>{render_inline(item)}</span>
         </li>
       </ul>
     </div>
@@ -164,16 +194,25 @@ defmodule TripPlannerWeb.TripComponents do
     |> Enum.reject(&(String.trim(&1) == ""))
   end
 
+  defp render_inline(text) do
+    parts = Regex.split(~r/\*\*(.+?)\*\*/, text, include_captures: true)
+
+    html =
+      Enum.map_join(parts, "", fn part ->
+        case Regex.run(~r/^\*\*(.+?)\*\*$/, part) do
+          [_, inner] ->
+            "<strong>#{Phoenix.HTML.html_escape(inner) |> Phoenix.HTML.safe_to_string()}</strong>"
+
+          _ ->
+            Phoenix.HTML.html_escape(part) |> Phoenix.HTML.safe_to_string()
+        end
+      end)
+
+    Phoenix.HTML.raw(html)
+  end
+
   defp parse_days(content) do
     Regex.scan(~r/\*\*Day (\d+):\*\*\s*(.+)/, content)
     |> Enum.map(fn [_, day, activity] -> {day, String.trim(activity)} end)
-  end
-
-  defp status_message(tick) do
-    Enum.at(@status_messages, min(div(tick, 8), length(@status_messages) - 1))
-  end
-
-  defp progress(tick) do
-    min(90, tick * 2)
   end
 end

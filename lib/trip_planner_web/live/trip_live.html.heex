@@ -80,9 +80,37 @@
         <button phx-click="reset" class="btn btn-ghost btn-sm">← Start over</button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-        <%= for destination <- @destinations do %>
-          <TripPlannerWeb.TripComponents.destination_card text={destination} />
+      <div class="flex items-center gap-4">
+        <button
+          phx-click="prev_destination"
+          disabled={@current_index == 0}
+          class="btn btn-circle btn-ghost flex-none disabled:opacity-20"
+        >
+          ‹
+        </button>
+
+        <div class="flex-1 min-w-0">
+          <TripPlannerWeb.TripComponents.destination_card
+            text={Enum.at(@destinations, @current_index)}
+          />
+        </div>
+
+        <button
+          phx-click="next_destination"
+          disabled={@current_index >= length(@destinations) - 1}
+          class="btn btn-circle btn-ghost flex-none disabled:opacity-20"
+        >
+          ›
+        </button>
+      </div>
+
+      <div class="flex justify-center mt-4 gap-2">
+        <%= for i <- 0..(length(@destinations) - 1) do %>
+          <span class={[
+            "w-2 h-2 rounded-full transition-colors",
+            if(i == @current_index, do: "bg-primary", else: "bg-base-300")
+          ]}>
+          </span>
         <% end %>
       </div>
 
