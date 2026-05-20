@@ -1,35 +1,56 @@
 defmodule TripPlannerWeb.TripComponents do
   use Phoenix.Component
 
-  @status_messages [
-    "Searching for destinations...",
-    "Researching travel logistics...",
-    "Checking flight options...",
-    "Building your itinerary...",
-    "Adding the finishing touches..."
-  ]
+  @total_destinations 3
 
-  attr :tick, :integer, required: true
+  attr :destinations_count, :integer, required: true
 
   def loading_indicator(assigns) do
+    assigns = assign(assigns, :total, @total_destinations)
+
     ~H"""
     <div class="card bg-base-100 shadow-xl max-w-2xl mx-auto">
-      <div class="card-body gap-4">
-        <p class="text-center font-medium text-base-content/70">{status_message(@tick)}</p>
-        <progress class="progress progress-primary w-full" value={progress(@tick)} max="100">
-        </progress>
+      <div class="card-body gap-5 items-center">
+        <p class="text-center font-medium text-base-content/70">
+          {loading_message(@destinations_count)}
+        </p>
+        <div class="flex items-center gap-3">
+          <%= for i <- 1..@total do %>
+            <div class="flex flex-col items-center gap-1.5">
+              <div class={[
+                "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-500",
+                if(i <= @destinations_count,
+                  do: "bg-primary text-primary-content scale-110",
+                  else: "bg-base-300 text-base-content/30"
+                )
+              ]}>
+                {if i <= @destinations_count, do: "✓", else: i}
+              </div>
+              <span class={[
+                "text-xs font-medium",
+                if(i <= @destinations_count, do: "text-primary", else: "text-base-content/30")
+              ]}>
+                Destination {i}
+              </span>
+            </div>
+            <%= if i < @total do %>
+              <div class={[
+                "w-8 h-px mb-5 transition-colors duration-500",
+                if(i < @destinations_count, do: "bg-primary", else: "bg-base-300")
+              ]}>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
       </div>
     </div>
     """
   end
 
-  defp status_message(tick) do
-    Enum.at(@status_messages, min(div(tick, 8), length(@status_messages) - 1))
-  end
-
-  defp progress(tick) do
-    min(90, tick * 2)
-  end
+  defp loading_message(0), do: "Finding your perfect destinations..."
+  defp loading_message(1), do: "Found 1 of 3 destinations — working on the rest..."
+  defp loading_message(2), do: "Found 2 of 3 destinations — almost there..."
+  defp loading_message(n) when n >= 3, do: "All 3 destinations found!"
 
   attr :text, :string, required: true
 

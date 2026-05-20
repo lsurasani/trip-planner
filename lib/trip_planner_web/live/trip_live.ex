@@ -6,7 +6,6 @@ defmodule TripPlannerWeb.TripLive do
      assign(socket,
        form: to_form(%{"location" => "", "days" => "7", "description" => ""}),
        loading: false,
-       tick: 0,
        destinations: [],
        current_index: 0,
        error: nil
@@ -23,10 +22,8 @@ defmodule TripPlannerWeb.TripLive do
       pid = self()
 
       Task.start(fn -> TripPlanner.Prompt.plan(trip, pid) end)
-      {:ok, timer_ref} = :timer.send_interval(1000, self(), :tick)
 
-      {:noreply,
-       assign(socket, loading: true, tick: 0, destinations: [], error: nil, timer_ref: timer_ref)}
+      {:noreply, assign(socket, loading: true, destinations: [], error: nil)}
     end
   end
 
@@ -34,7 +31,6 @@ defmodule TripPlannerWeb.TripLive do
     {:noreply,
      assign(socket,
        loading: false,
-       tick: 0,
        destinations: [],
        current_index: 0,
        error: nil,
@@ -51,21 +47,15 @@ defmodule TripPlannerWeb.TripLive do
     {:noreply, assign(socket, current_index: min(max_index, socket.assigns.current_index + 1))}
   end
 
-  def handle_info(:tick, socket) do
-    {:noreply, assign(socket, tick: socket.assigns.tick + 1)}
-  end
-
   def handle_info({:claude_destination, block}, socket) do
     {:noreply, assign(socket, destinations: socket.assigns.destinations ++ [block])}
   end
 
   def handle_info(:claude_done, socket) do
-    :timer.cancel(socket.assigns.timer_ref)
     {:noreply, assign(socket, loading: false)}
   end
 
   def handle_info({:claude_error, reason}, socket) do
-    :timer.cancel(socket.assigns.timer_ref)
     {:noreply, assign(socket, loading: false, error: "Something went wrong: #{reason}")}
   end
 
